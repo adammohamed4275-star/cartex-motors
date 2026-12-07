@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Cartex Motors</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--k:#000;--r:#d71920;--bg:#f3f3f3;--c:#fff;--ink:#111;--m:#6b6b6b;--l:#e2e2e2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,Arial,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+#login{position:fixed;inset:0;background:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:4px;z-index:5}
+#login img{width:min(82%,330px);margin-bottom:22px}
+#login input{width:min(100%,340px);background:#161616;color:#fff;border:1px solid #333;height:52px;margin:0 0 12px}
+#login input::placeholder{color:#8a8a8a}
+#login .btn{width:min(100%,340px);height:54px;font-size:18px}
+#err{color:#ff6b70;min-height:24px;font-size:14px}
+header{background:var(--k);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:3px solid var(--r);display:flex;justify-content:space-between;align-items:center}
+header img{height:38px}
+header button{background:none;border:1px solid #444;color:#ddd;border-radius:99px;padding:3px 14px;font:inherit;font-size:13px}
+main{padding:14px;max-width:640px;margin:0 auto}
+.card{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.grow{flex:1;cursor:pointer}
+[data-a=tog]{cursor:pointer}
+.end{text-align:left}
+.mut{color:var(--m);font-size:14px}
+.red{color:var(--r)}
+.big{font-size:22px;font-weight:800}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--l);border-radius:12px;background:#fff;color:var(--ink);font:inherit;margin:4px 0 12px}
+label{font-size:14px;font-weight:600}
+.btn{background:var(--r);color:#fff;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;width:100%;cursor:pointer}
+.btn.gh{background:none;color:var(--m);border:1px solid var(--l);font-weight:600}
+.btn.bad{background:#000}
+.sm{background:none;border:1px solid var(--l);color:var(--ink);border-radius:10px;padding:4px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chip{background:var(--r);color:#fff;border-radius:99px;padding:1px 12px;font-size:13px;font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.stat{background:var(--bg);border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-size:18px}
+.stats{margin-top:10px}
+.det{margin-top:10px}
+.bk{border-top:1px solid var(--l);padding:10px 0}
+.st{width:auto;margin:0;padding:6px 10px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:130px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--m)}
+.bars i{display:block;width:100%;background:var(--r);border-radius:4px 4px 0 0;min-height:2px}
+nav{position:fixed;inset:auto 0 0 0;background:var(--k);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;border-top:3px solid transparent;padding:12px 2px;font:inherit;font-weight:600;color:#9a9a9a;cursor:pointer}
+nav button.on{color:#fff;border-top-color:var(--r)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:#000;color:#fff;border:1px solid var(--r);padding:8px 18px;border-radius:99px;font-weight:600;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="login">
+<img src="logo.png" alt="Cartex Motors">
+<input id="em" type="email" placeholder="الإيميل" autocomplete="username">
+<input id="pw" type="password" placeholder="الباسورد" autocomplete="current-password">
+<div id="err"></div>
+<button class="btn" id="go">دخول</button>
+</div>
+<div id="app" hidden>
+<header><img src="logo.png" alt="Cartex Motors"><button id="out">خروج</button></header>
+<main id="main"></main>
+<nav><button data-v="cust">العملاء</button><button data-v="cars">العربيات</button><button data-v="book">حجز جديد</button><button data-v="rep">التقارير</button></nav>
+</div>
+<div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyBdPw1wWM7KWs4wsioE0N75frfS3IsPSVg",authDomain:"cartex-motors.firebaseapp.com",databaseURL:"https://cartex-motors-default-rtdb.firebaseio.com",projectId:"cartex-motors",storageBucket:"cartex-motors.firebasestorage.app",messagingSenderId:"472443840937",appId:"1:472443840937:web:c1097ba9183e52cd2d3cb8"});
+var auth=firebase.auth(),db=firebase.database().ref('cartex'),started=false,KEYS=['customers','cars','bookings'];
+var S={customers:{},cars:{},bookings:{}},view='cust',q='',open=null,openC=null,ext=null,del=null,ed=null,edC=null,edK=null;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function money(n){return Number(n||0).toLocaleString('en')+' ج.م'}
+function pad(n){return String(n).padStart(2,'0')}
+function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+var TODAY=ds(new Date()),CM=TODAY.slice(0,7),CY=TODAY.slice(0,4);
+function L(k){return Object.keys(S[k]).map(function(id){var o=S[k][id];o.id=id;return o})}
+function span(f,t){return Math.round((new Date(t)-new Date(f))/864e5)+1}
+function days(b){return span(b.from,b.to)}
+function rate(b){return b.rate||Math.round(b.amt/days(b))}
+function addDays(s,n){var x=new Date(s+'T00:00:00');x.setDate(x.getDate()+n);return ds(x)}
+function sum(a){return a.reduce(function(t,b){return t+(+b.amt||0)},0)}
+function inM(a){return a.filter(function(b){return b.from.slice(0,7)===CM})}
+function inY(a){return a.filter(function(b){return b.from.slice(0,4)===CY})}
+function byDate(a){return a.slice().sort(function(x,y){return y.from<x.from?-1:1})}
+function bk(f){return L('bookings').filter(f)}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2000)}
+
+auth.onAuthStateChanged(function(u){
+ $('login').hidden=!!u;$('app').hidden=!u;
+ if(u&&!started){started=true;KEYS.forEach(function(k){db.child(k).on('value',function(s){S[k]=s.val()||{};render()},function(){toast('مفيش صلاحية للقراءة')})});render(true)}
+ if(!u&&started){started=false;KEYS.forEach(function(k){db.child(k).off()});S={customers:{},cars:{},bookings:{}}}
+});
+$('go').onclick=function(){$('err').textContent='';auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value).catch(function(){$('err').textContent='الإيميل أو الباسورد غلط'})};
+$('pw').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
+$('out').onclick=function(){auth.signOut()};
+
+function trip(b,who){
+ if(ed==='b'+b.id)return bform(b);
+ var c=S.customers[b.c]||{},k=S.cars[b.car]||{},d=days(b);
+ var t=who==='car'?esc(k.model)+' · '+esc(k.plate):esc(c.name)+' · '+esc(c.phone);
+ var h='<div class="bk"><div class="row"><b>'+t+'</b><b class="red">'+money(b.amt)+'</b></div><div class="mut">'+b.from+' إلى '+b.to+' ('+d+' يوم) · '+money(rate(b))+' في اليوم</div>';
+ if(b.note)h+='<div class="mut">ملاحظة: '+esc(b.note)+'</div>';
+ (b.ext||[]).forEach(function(x){h+='<div class="mut">مدّ '+x.d+' يوم (+'+money(x.a)+') بتاريخ '+x.on+'</div>'});
+ if(ext===b.id)h+='<div class="det"><input id="xd" type="number" inputmode="numeric" min="1" placeholder="عدد أيام المد"><div class="mut" id="xp">اكتب عدد الأيام</div><div class="g2" style="margin-top:8px"><button class="btn" data-a="extok" data-id="'+b.id+'">تأكيد المد</button><button class="btn gh" data-a="extno">إلغاء</button></div></div>';
+ else if(del===b.id)h+='<div class="det"><span class="mut">متأكد من حذف الحجز؟</span><div class="g2" style="margin-top:8px"><button class="btn bad" data-a="delok" data-id="'+b.id+'">احذف</button><button class="btn gh" data-a="delno">لأ</button></div></div>';
+ else h+='<div class="g3"><button class="sm" data-a="ext" data-id="'+b.id+'">مد</button><button class="sm" data-a="ed" data-id="'+b.id+'">تعديل</button><button class="sm" data-a="del" data-id="'+b.id+'">حذف</button></div>';
+ return h+'</div>'}
+function bform(b){return '<div class="bk"><b>تعديل الحجز</b><label>العربية</label><select id="ec">'+L('cars').map(function(c){return '<option value="'+c.id+'"'+(c.id===b.car?' selected':'')+'>'+esc(c.model)+' – '+esc(c.plate)+'</option>'}).join('')+'</select><div class="g2"><div><label>من</label><input id="ef" type="date" value="'+b.from+'"></div><div><label>إلى</label><input id="et" type="date" value="'+b.to+'"></div></div><label>المبلغ (ج.م)</label><input id="ea" type="number" inputmode="numeric" value="'+b.amt+'"><label>ملاحظات</label><input id="en" value="'+esc(b.note||'')+'"><div class="g2"><button class="btn" data-a="edok" data-id="'+b.id+'">حفظ</button><button class="btn gh" data-a="edno">إلغاء</button></div></div>'}
+function kform(c){return '<div class="bk"><label>الاسم</label><input id="kn" value="'+esc(c.name)+'"><label>التليفون</label><input id="kp" value="'+esc(c.phone)+'"><div class="g2"><button class="btn" data-a="kok" data-id="'+c.id+'">حفظ</button><button class="btn gh" data-a="kno">إلغاء</button></div></div>'}
+function cform(c){return '<div class="bk"><label>الموديل</label><input id="xcm" value="'+esc(c.model)+'"><label>رقم اللوحة (النمرة)</label><input id="xcp" value="'+esc(c.plate)+'"><div class="g2"><button class="btn" data-a="cok" data-id="'+c.id+'">حفظ</button><button class="btn gh" data-a="cno">إلغاء</button></div></div>'}
+
+function custList(){
+ var l=L('customers').filter(function(c){return !q||(c.name||'').indexOf(q)>-1||(c.phone||'').indexOf(q)>-1}),h='';
+ if(!l.length)return '<div class="card mut">مفيش عميل بالاسم ده. سجّله من «حجز جديد».</div>';
+ l.forEach(function(c){var bs=byDate(bk(function(b){return b.c===c.id}));
+  h+='<div class="card"><div class="row" data-a="tog" data-id="'+c.id+'"><div><b>'+esc(c.name)+'</b><div class="mut">'+esc(c.phone)+'</div></div><div class="end"><span class="chip">'+bs.length+' مرة</span><div class="mut">'+money(sum(bs))+'</div></div></div>';
+  if(open===c.id)h+='<div class="det">'+(edK===c.id?kform(c):'<button class="sm" data-a="ked" data-id="'+c.id+'">تعديل الاسم والتليفون</button>')+'<div class="mut" style="margin-top:6px">أول تعامل: '+(bs.length?bs[bs.length-1].from:'-')+' · آخر تعامل: '+(bs.length?bs[0].from:'-')+'</div><b>الطلعات ('+bs.length+')</b>'+bs.map(function(b){return trip(b,'car')}).join('')+'</div>';
+  h+='</div>'});
+ return h}
+function vCust(){return '<input id="q" placeholder="اكتب اسم العميل أو رقمه" value="'+esc(q)+'"><div id="cl">'+custList()+'</div>'}
+
+function vCars(){
+ var h='<div class="card"><div class="g2"><div><label>موديل العربية</label><input id="cm"></div><div><label>رقم اللوحة</label><input id="cp"></div></div><button class="btn" data-a="addc">إضافة عربية</button></div>',l=L('cars');
+ if(!l.length)h+='<div class="card mut">مفيش عربيات. ضيف أول عربية من فوق.</div>';
+ l.forEach(function(c){var bs=bk(function(b){return b.car===c.id}),m=inM(bs),y=inY(bs);
+  h+='<div class="card"><div class="row"><div class="grow" data-a="togc" data-id="'+c.id+'"><b>'+esc(c.model)+'</b><div class="mut">'+esc(c.plate)+'</div></div><select class="st" data-car="'+c.id+'">'+['متاحة','مؤجرة','صيانة'].map(function(s){return '<option'+(s===c.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>'
+  +'<div class="g2 stats"><div class="stat"><span class="mut">خرجت الشهر</span><b>'+m.length+' مرة</b></div><div class="stat"><span class="mut">خرجت السنة</span><b>'+y.length+' مرة</b></div><div class="stat"><span class="mut">دخل الشهر</span><b>'+money(sum(m))+'</b></div><div class="stat"><span class="mut">دخل السنة</span><b>'+money(sum(y))+'</b></div></div>';
+  if(openC===c.id)h+='<div class="det">'+(edC===c.id?cform(c):'<div class="g2"><button class="sm" data-a="ced" data-id="'+c.id+'">تعديل الموديل والنمرة</button>'+(bs.length?'':'<button class="sm" data-a="cdel" data-id="'+c.id+'">حذف العربية</button>')+'</div>')+'<b>الطلعات ('+bs.length+')</b>'+(bs.length?byDate(bs).map(function(b){return trip(b,'cust')}).join(''):'<div class="mut">مفيش طلعات لسه</div>')+'</div>';
+  else h+='<div class="mut" style="margin-top:8px">اضغط على اسم العربية لتفاصيل الطلعات</div>';
+  h+='</div>'});
+ return h}
+
+function vBook(){
+ return '<div class="card"><label>اسم العميل</label><input id="bn" list="cl2" placeholder="اختار عميل قديم أو اكتب اسم جديد" autocomplete="off"><datalist id="cl2">'+L('customers').map(function(c){return '<option value="'+esc(c.name)+'">'}).join('')+'</datalist><label>رقم التليفون (للعميل الجديد)</label><input id="bp" inputmode="tel"><label>العربية</label><select id="bc">'+L('cars').filter(function(c){return c.st!=='صيانة'}).map(function(c){return '<option value="'+c.id+'">'+esc(c.model)+' – '+esc(c.plate)+'</option>'}).join('')+'</select><div class="g2"><div><label>من</label><input id="bf" type="date" value="'+TODAY+'"></div><div><label>إلى</label><input id="bt" type="date" value="'+TODAY+'"></div></div><label>الوجهة أو ملاحظات (اختياري)</label><input id="bn2"><label>المبلغ (ج.م)</label><input id="ba" type="number" inputmode="numeric" min="0"><button class="btn" data-a="sv">حفظ الحجز</button></div>'}
+
+function vRep(){
+ var all=L('bookings'),y=inY(all),m=inM(all),mo=[],cnt={},i;
+ for(i=1;i<=12;i++)mo.push(sum(y.filter(function(b){return +b.from.slice(5,7)===i})));
+ var mx=Math.max.apply(null,mo.concat([1]));
+ y.forEach(function(b){cnt[b.car]=(cnt[b.car]||0)+1});
+ var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]})[0];
+ return '<div class="g2"><div class="card"><span class="mut">دخل الشهر</span><div class="big">'+money(sum(m))+'</div><span class="mut">'+m.length+' حجز</span></div><div class="card"><span class="mut">دخل السنة</span><div class="big">'+money(sum(y))+'</div><span class="mut">'+y.length+' حجز</span></div></div>'
+ +'<div class="card"><span class="mut">أكتر عربية شغالة السنة دي</span><div class="big">'+(top&&S.cars[top]?esc(S.cars[top].model):'-')+'</div><span class="mut">'+(top?cnt[top]+' مرة':'')+'</span></div>'
+ +'<div class="card"><b>الدخل شهر بشهر</b><div class="bars">'+mo.map(function(v,i){return '<div><i style="height:'+Math.round(v/mx*100)+'%"></i>'+(i+1)+'</div>'}).join('')+'</div></div>'}
+
+function render(f){
+ if(!started)return;
+ var a=document.activeElement;
+ if(!f){
+  if(a&&a.id==='q'&&view==='cust'){$('cl').innerHTML=custList();return}
+  if(view==='book')return;
+  if(a&&/INPUT|SELECT/.test(a.tagName)&&$('main').contains(a))return}
+ $('main').innerHTML={cust:vCust,cars:vCars,book:vBook,rep:vRep}[view]();
+ document.querySelectorAll('nav button').forEach(function(b){b.className=b.dataset.v===view?'on':''})}
+function go(v){view=v;ed=ext=del=edC=edK=null;render(true);window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){go(b.dataset.v)}});
+
+$('main').oninput=function(e){
+ if(e.target.id==='q'){q=e.target.value;$('cl').innerHTML=custList()}
+ if(e.target.id==='xd'){var b=S.bookings[ext],n=Math.floor(+e.target.value);$('xp').textContent=n>0?'هيزيد '+money(n*rate(b))+' · التسليم الجديد '+addDays(b.to,n):'اكتب عدد الأيام'}};
+$('main').onchange=function(e){var s=e.target;if(s.dataset.car){db.child('cars/'+s.dataset.car+'/st').set(s.value);toast('تم تغيير الحالة')}};
+$('main').onclick=function(e){
+ if(e.target.closest('select,input'))return;
+ var t=e.target.closest('[data-a]');if(!t)return;
+ var a=t.dataset.a,id=t.dataset.id,b;
+ if(a==='tog'){open=open===id?null:id;edK=null;ext=del=ed=null}
+ else if(a==='togc'){openC=openC===id?null:id;edC=null;ext=del=ed=null}
+ else if(a==='ext'){ext=id;del=ed=null}
+ else if(a==='extno')ext=null;
+ else if(a==='extok'){var n=Math.floor(+$('xd').value);if(!(n>0))return toast('اكتب عدد أيام المد');b=S.bookings[id];var r=rate(b),x=(b.ext||[]).slice();x.push({d:n,a:n*r,on:TODAY});db.child('bookings/'+id).update({to:addDays(b.to,n),amt:(+b.amt)+n*r,rate:r,ext:x});ext=null;toast('تم المد وزاد '+money(n*r))}
+ else if(a==='del'){del=id;ext=ed=null}
+ else if(a==='delno')del=null;
+ else if(a==='delok'){db.child('bookings/'+id).remove();del=null;toast('تم حذف الحجز')}
+ else if(a==='ed'){ed='b'+id;ext=del=null}
+ else if(a==='edno')ed=null;
+ else if(a==='edok'){var f=$('ef').value,to=$('et').value,am=+$('ea').value;if(!f||!to||to<f)return toast('راجع التواريخ');if(!(am>0))return toast('اكتب المبلغ');db.child('bookings/'+id).update({car:$('ec').value,from:f,to:to,amt:am,note:$('en').value.trim(),rate:Math.round(am/span(f,to))});ed=null;toast('تم تعديل الحجز')}
+ else if(a==='ked')edK=id;
+ else if(a==='kno')edK=null;
+ else if(a==='kok'){var nn=$('kn').value.trim();if(!nn)return toast('اكتب اسم العميل');db.child('customers/'+id).update({name:nn,phone:$('kp').value.trim()||'-'});edK=null;toast('تم تعديل العميل')}
+ else if(a==='addc'){var m=$('cm').value.trim();if(!m)return toast('اكتب موديل العربية');db.child('cars').push({model:m,plate:$('cp').value.trim()||'-',st:'متاحة'});toast('تمت إضافة العربية')}
+ else if(a==='ced')edC=id;
+ else if(a==='cno')edC=null;
+ else if(a==='cok'){var mm=$('xcm').value.trim();if(!mm)return toast('اكتب موديل العربية');db.child('cars/'+id).update({model:mm,plate:$('xcp').value.trim()||'-'});edC=null;toast('تم تعديل العربية')}
+ else if(a==='cdel'){db.child('cars/'+id).remove();openC=null;toast('تم حذف العربية')}
+ else if(a==='sv'){
+  var nm=$('bn').value.trim(),car=$('bc').value,f2=$('bf').value,t2=$('bt').value,am2=+$('ba').value;
+  if(!nm)return toast('اكتب اسم العميل');if(!car)return toast('ضيف عربية الأول');if(!f2||!t2||t2<f2)return toast('راجع التواريخ');if(!(am2>0))return toast('اكتب المبلغ');
+  var c=L('customers').filter(function(x){return x.name===nm})[0],cid=c?c.id:db.child('customers').push().key;
+  if(!c)db.child('customers/'+cid).set({name:nm,phone:$('bp').value.trim()||'-'});
+  db.child('bookings').push({c:cid,car:car,from:f2,to:t2,amt:am2,rate:Math.round(am2/span(f2,t2)),note:$('bn2').value.trim()});
+  q='';open=cid;view='cust';toast('تم حفظ الحجز')}
+ render(true)};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
